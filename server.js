@@ -22,9 +22,22 @@ for (const line of fs.readFileSync(path.join(__dirname, 'words.txt'), 'utf8').sp
 console.log(`Loaded ${WORDS.size} words`);
 
 const LETTER_VALUES = { a:1,b:3,c:3,d:2,e:1,f:4,g:2,h:4,i:1,j:8,k:5,l:1,m:3,n:1,o:1,p:3,q:10,r:1,s:1,t:1,u:1,v:4,w:4,x:8,y:4,z:10 };
-function scoreWord(word) {
+// Score a word. `path`/`board`/`specials` are optional: when given, a gold
+// "double" tile scores double for its letter. Digraph tiles (two letters on
+// one tile, e.g. "qu") simply contribute both letters, here and in the
+// dictionary check, because the board entry itself is the two-letter string.
+function scoreWord(word, path, board, specials) {
   let s = 0;
-  for (const ch of word) s += LETTER_VALUES[ch] || 1;
+  if (path && board) {
+    for (const idx of path) {
+      let tileScore = 0;
+      for (const ch of board[idx]) tileScore += LETTER_VALUES[ch] || 1;
+      if (specials && specials[idx] === 'double') tileScore *= 2;
+      s += tileScore;
+    }
+  } else {
+    for (const ch of word) s += LETTER_VALUES[ch] || 1;
+  }
   return s + Math.max(0, word.length - 3) * 2; // longer words score more
 }
 
@@ -44,42 +57,104 @@ function neighbours(idx, size) {
   }
   return out;
 }
-function solveBoard(board, size) {
-  const found = new Set();
-  const maxLen = Math.min(size * size, 10);
+// Solve a board. Tiles may hold two letters (digraphs), so walk the trie one
+// character at a time within a tile. Returns the best score achievable for
+// each findable word (a word may be reachable with or without a double tile)
+// plus the set of tiles used by at least one findable word.
+function solveBoard(board, size, specials) {
+  const best = new Map(); // word -> best points
+  const usedTiles = new Set();
+  const maxLen = 10;
   const visited = new Array(size * size).fill(false);
-  function dfs(idx, node, word) {
-    const ch = board[idx];
-    const child = node.next.get(ch);
-    if (!child) return;
-    const w = word + ch;
-    if (child.end && w.length >= 3) found.add(w);
-    if (w.length >= maxLen) return;
-    visited[idx] = true;
-    for (const n of neighbours(idx, size)) if (!visited[n]) dfs(n, child, w);
-    visited[idx] = false;
+  const path = [];
+  function dfs(idx, node, word, letterScore) {
+    let cur = node;
+    for (const ch of board[idx]) {
+      cur = cur.next.get(ch);
+      if (!cur) return;
+    }
+    const w = word + board[idx];
+    let tileScore = 0;
+    for (const ch of board[idx]) tileScore += LETTER_VALUES[ch] || 1;
+    if (specials && specials[idx] === 'double') tileScore *= 2;
+    const score = letterScore + tileScore;
+    path.push(idx);
+    if (cur.end && w.length >= 3) {
+      const points = score + Math.max(0, w.length - 3) * 2;
+      if (!best.has(w) || points > best.get(w)) best.set(w, points);
+      for (const p of path) usedTiles.add(p);
+    }
+    if (w.length < maxLen) {
+      visited[idx] = true;
+      for (const n of neighbours(idx, size)) if (!visited[n]) dfs(n, cur, w, score);
+      visited[idx] = false;
+    }
+    path.pop();
   }
-  for (let i = 0; i < board.length; i++) dfs(i, trieRoot, '');
-  return [...found];
+  for (let i = 0; i < board.length; i++) dfs(i, trieRoot, '', 0);
+  return { words: [...best.entries()].map(([word, points]) => ({ word, points })), usedTiles };
 }
-const MIN_WORDS = { 3: 25, 4: 80, 5: 150 };
+
+// ---------- Special tiles ----------
+// Most rounds mix the board up a little; some stay classic. A special round
+// gets gold "double" tiles (that letter scores double) and/or digraph tiles
+// (two letters on one tile, both count, e.g. QU, TH, ER). Everyone in the
+// room sees the same board and specials; the server validates and scores.
+const DIGRAPHS = ['qu', 'th', 'er', 'in', 'on', 'an', 'en', 'at', 'es', 'st',
+  'or', 'te', 'ed', 'ar', 'al', 'le', 'se', 're', 'ng', 'ch', 'sh', 'ck', 'ou', 'ea', 'ie'];
+function pickSpecialPlan(size) {
+  // Test hook only: WORDAMENT_SPECIALS=both|double|digraph|none forces a plan.
+  const forced = process.env.WORDAMENT_SPECIALS;
+  let kind;
+  if (['both', 'double', 'digraph', 'none'].includes(forced)) kind = forced;
+  else {
+    const roll = Math.random();
+    kind = roll < 0.35 ? 'none' : roll < 0.60 ? 'double' : roll < 0.80 ? 'digraph' : 'both';
+  }
+  const doubles = { 3: 1, 4: 2, 5: 2, 6: 3, 7: 3 }[size];
+  const digraphs = size >= 6 ? 2 : 1;
+  return {
+    doubleCount: (kind === 'double' || kind === 'both') ? doubles : 0,
+    digraphCount: (kind === 'digraph' || kind === 'both') ? digraphs : 0,
+  };
+}
+function applySpecials(board, size, plan) {
+  const specials = new Array(size * size).fill(null);
+  const spots = [...board.keys()].sort(() => Math.random() - 0.5);
+  let i = 0;
+  for (let n = 0; n < plan.digraphCount; n++, i++) {
+    board[spots[i]] = DIGRAPHS[Math.floor(Math.random() * DIGRAPHS.length)];
+    specials[spots[i]] = 'digraph';
+  }
+  for (let n = 0; n < plan.doubleCount; n++, i++) specials[spots[i]] = 'double';
+  return specials;
+}
+
+const MIN_WORDS = { 3: 25, 4: 80, 5: 150, 6: 250, 7: 400 };
 function generateBoard(size) {
-  let best = null, bestWords = [];
+  const plan = pickSpecialPlan(size);
+  let best = null;
   for (let attempt = 0; attempt < 60; attempt++) {
     const board = randomBoard(size);
-    const vowels = board.filter(c => 'aeiou'.includes(c)).length;
-    if (vowels < size || vowels > board.length * 0.65) continue;
-    const words = solveBoard(board, size);
-    if (words.length > bestWords.length) { best = board; bestWords = words; }
-    if (words.length >= MIN_WORDS[size]) break;
+    const specials = applySpecials(board, size, plan);
+    const letters = board.join('');
+    const vowels = [...letters].filter(c => 'aeiou'.includes(c)).length;
+    if (vowels < size || vowels > letters.length * 0.65) continue;
+    const { words, usedTiles } = solveBoard(board, size, specials);
+    // Prefer boards where every special tile can actually be used in a word.
+    const specialsUsable = specials.every((s, idx) => !s || usedTiles.has(idx));
+    const candidate = { board, specials, allWords: words, specialsUsable };
+    if (!best || (candidate.specialsUsable && !best.specialsUsable) ||
+        (candidate.specialsUsable === best.specialsUsable && words.length > best.allWords.length)) best = candidate;
+    if (words.length >= MIN_WORDS[size] && specialsUsable) break;
   }
-  return { board: best, allWords: bestWords };
+  return best;
 }
 
 // ---------- Rooms ----------
 const rooms = new Map();
 const DURATIONS = [60, 90, 120, 180];
-const GRID_SIZES = [3, 4, 5];
+const GRID_SIZES = [3, 4, 5, 6, 7];
 function makeCode() {
   const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ';
   let code;
@@ -102,6 +177,7 @@ function publicState(room, playerId) {
   return {
     code: room.code, phase: room.phase, round: room.round,
     settings: room.settings, board: room.phase === 'lobby' ? [] : room.board,
+    specials: room.phase === 'lobby' ? [] : room.specials,
     endsAt: room.endsAt, serverNow: Date.now(), players,
     you: playerId || null, isHost: playerId === room.hostId,
     bestMissed: room.phase === 'results' ? room.bestMissed : undefined,
@@ -129,15 +205,14 @@ function endRound(room) {
     for (const w of p.words) foundByAnyone.add(w.word);
   }
   room.bestMissed = room.allWords
-    .filter(w => !foundByAnyone.has(w))
-    .map(w => ({ word: w, points: scoreWord(w) }))
+    .filter(w => !foundByAnyone.has(w.word))
     .sort((a, b) => b.points - a.points || b.word.length - a.word.length)
     .slice(0, 10);
   broadcast(room);
 }
 function startRound(room) {
-  const { board, allWords } = generateBoard(room.settings.gridSize);
-  room.board = board; room.allWords = allWords; room.bestMissed = [];
+  const { board, specials, allWords } = generateBoard(room.settings.gridSize);
+  room.board = board; room.specials = specials; room.allWords = allWords; room.bestMissed = [];
   room.phase = 'playing'; room.round += 1;
   room.endsAt = Date.now() + room.settings.durationSec * 1000;
   for (const p of room.players.values()) { p.roundScore = 0; p.words = []; }
@@ -155,7 +230,7 @@ function handleAction(body) {
     const playerId = crypto.randomUUID();
     const room = {
       code, hostId: playerId, phase: 'lobby', round: 0, settings,
-      board: [], allWords: [], bestMissed: [], endsAt: null, timer: null,
+      board: [], specials: [], allWords: [], bestMissed: [], endsAt: null, timer: null,
       players: new Map([[playerId, { id: playerId, name, total: 0, roundScore: 0, words: [] }]]),
       lastActive: Date.now(),
     };
@@ -198,20 +273,22 @@ function handleAction(body) {
     if (room.phase !== 'playing' || Date.now() > room.endsAt) return { ok: false, error: 'The round has finished.' };
     const size = room.settings.gridSize;
     const pathIdx = Array.isArray(body.path) ? body.path.map(Number) : [];
-    if (pathIdx.length < 3) return { ok: false, error: 'Words need at least 3 letters.' };
+    if (!pathIdx.length) return { ok: false, error: 'Words need at least 3 letters.' };
     if (new Set(pathIdx).size !== pathIdx.length) return { ok: false, error: 'You cannot reuse a tile in one word.' };
     for (let i = 0; i < pathIdx.length; i++) {
       if (!Number.isInteger(pathIdx[i]) || pathIdx[i] < 0 || pathIdx[i] >= size * size) return { ok: false, error: 'Invalid tile.' };
       if (i > 0 && !neighbours(pathIdx[i - 1], size).includes(pathIdx[i])) return { ok: false, error: 'Letters must be neighbours.' };
     }
     const word = pathIdx.map(i => room.board[i]).join('');
+    if (word.length < 3) return { ok: false, error: 'Words need at least 3 letters.' };
     if (!WORDS.has(word)) return { ok: false, error: `"${word.toUpperCase()}" is not in the word list.` };
     if (player.words.some(w => w.word === word)) return { ok: false, error: `You already found ${word.toUpperCase()}.` };
-    const points = scoreWord(word);
+    const points = scoreWord(word, pathIdx, room.board, room.specials);
+    const usedDouble = pathIdx.some(i => room.specials[i] === 'double');
     player.words.push({ word, points });
     player.roundScore += points;
     broadcast(room);
-    return { ok: true, word, points, state: publicState(room, player.id) };
+    return { ok: true, word, points, usedDouble, state: publicState(room, player.id) };
   }
   return { ok: false, error: 'Unknown action.' };
 }
