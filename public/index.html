@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Wordament</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #123524; color: #fff; min-height: 100vh; }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 16px; }
+  h1 { text-align: center; letter-spacing: 2px; margin: 12px 0 4px; font-size: 34px; }
+  .sub { text-align: center; opacity: .85; margin-bottom: 20px; }
+  .card { background: rgba(255,255,255,.08); border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+  label { display: block; font-size: 14px; opacity: .9; margin: 12px 0 6px; }
+  input, select { width: 100%; padding: 12px; border-radius: 10px; border: none; font-size: 17px; }
+  button { width: 100%; padding: 14px; border: none; border-radius: 12px; font-size: 17px; font-weight: 700; cursor: pointer; margin-top: 14px; background: #f5b301; color: #231a00; }
+  button.secondary { background: rgba(255,255,255,.16); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; gap: 10px; } .row > * { flex: 1; }
+  .code { font-size: 44px; font-weight: 800; letter-spacing: 10px; text-align: center; margin: 6px 0; }
+  .hint { text-align: center; opacity: .85; font-size: 14px; }
+  .players { list-style: none; padding: 0; margin: 10px 0; }
+  .players li { display: flex; justify-content: space-between; padding: 8px 10px; background: rgba(255,255,255,.07); border-radius: 8px; margin-bottom: 6px; }
+  .players .me { outline: 2px solid #f5b301; }
+  #timer { font-size: 30px; font-weight: 800; text-align: center; }
+  #currentWord { min-height: 34px; text-align: center; font-size: 26px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; }
+  #feedback { min-height: 22px; text-align: center; font-size: 15px; }
+  .board { display: grid; gap: 8px; margin: 12px auto; max-width: 420px; touch-action: none; user-select: none; }
+  .tile { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: #fdf6e3; color: #123524; font-size: clamp(22px, 8vw, 38px); font-weight: 800; border-radius: 14px; text-transform: uppercase; cursor: pointer; box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+  .tile.selected { background: #f5b301; }
+  .tile.last { outline: 3px solid #fff; }
+  .words { font-size: 14px; line-height: 1.7; word-break: break-word; }
+  .hidden { display: none !important; }
+  .error { color: #ffb3b3; text-align: center; min-height: 20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>WORDAMENT</h1>
+  <div class="sub">Swipe neighbouring letters to make words before the clock runs out.</div>
+
+  <section id="home">
+    <div class="card">
+      <label for="name">Your name</label>
+      <input id="name" maxlength="24" placeholder="e.g. Atif" autocomplete="name">
+      <div class="row">
+        <div><label for="duration">Round length</label>
+          <select id="duration"><option value="60">1 minute</option><option value="90">1½ minutes</option><option value="120" selected>2 minutes</option><option value="180">3 minutes</option></select></div>
+        <div><label for="grid">Grid size</label>
+          <select id="grid"><option value="3">3 × 3</option><option value="4" selected>4 × 4 (classic)</option><option value="5">5 × 5</option></select></div>
+      </div>
+      <button id="createBtn">Create a game</button>
+    </div>
+    <div class="card">
+      <label for="joinCode">Got a code from a colleague?</label>
+      <input id="joinCode" maxlength="4" placeholder="ABCD" style="text-transform:uppercase;letter-spacing:6px;text-align:center;font-size:22px">
+      <button id="joinBtn" class="secondary">Join game</button>
+    </div>
+    <div class="error" id="homeError"></div>
+  </section>
+
+  <section id="lobby" class="hidden">
+    <div class="card">
+      <div class="hint">Share this code with your colleagues</div>
+      <div class="code" id="roomCode"></div>
+      <div class="hint" id="lobbySettings"></div>
+      <ul class="players" id="lobbyPlayers"></ul>
+      <div id="hostControls" class="hidden">
+        <div class="row">
+          <div><label>Round length</label><select id="lobbyDuration"><option value="60">1 minute</option><option value="90">1½ minutes</option><option value="120">2 minutes</option><option value="180">3 minutes</option></select></div>
+          <div><label>Grid size</label><select id="lobbyGrid"><option value="3">3 × 3</option><option value="4">4 × 4</option><option value="5">5 × 5</option></select></div>
+        </div>
+        <button id="startBtn">Start round</button>
+      </div>
+      <div class="hint" id="waitHost">Waiting for the host to start…</div>
+    </div>
+  </section>
+
+  <section id="game" class="hidden">
+    <div id="timer"></div>
+    <div id="currentWord"></div>
+    <div id="feedback"></div>
+    <div class="board" id="board"></div>
+    <div class="row">
+      <button id="submitBtn" class="secondary">Submit word</button>
+      <button id="clearBtn" class="secondary">Clear</button>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <strong>Leaderboard</strong>
+      <ul class="players" id="gamePlayers"></ul>
+      <div class="words" id="myWords"></div>
+      <button id="endBtn" class="secondary hidden">End round early (host)</button>
+    </div>
+  </section>
+
+  <section id="results" class="hidden">
+    <div class="card">
+      <h2 style="text-align:center;margin-top:0" id="winner"></h2>
+      <ul class="players" id="resultPlayers"></ul>
+      <div id="resultWords"></div>
+      <h3>Best words nobody found</h3>
+      <div class="words" id="bestMissed"></div>
+      <div id="nextControls" class="hidden">
+        <div class="row">
+          <div><label>Next round length</label><select id="nextDuration"><option value="60">1 minute</option><option value="90">1½ minutes</option><option value="120">2 minutes</option><option value="180">3 minutes</option></select></div>
+          <div><label>Next grid size</label><select id="nextGrid"><option value="3">3 × 3</option><option value="4">4 × 4</option><option value="5">5 × 5</option></select></div>
+        </div>
+        <button id="nextBtn">Start next round</button>
+      </div>
+      <div class="hint" id="waitNext">Waiting for the host to start the next round…</div>
+    </div>
+  </section>
+</div>
+
+<script>
+'use strict';
+let code = null, playerId = null, state = null, ws = null, pollTimer = null, clockOffset = 0;
+let path = [], dragging = false, myFound = [];
+const $ = id => document.getElementById(id);
+
+async function action(body) {
+  const res = await fetch('/api/action', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const data = await res.json();
+  if (data.state) applyState(data.state);
+  return data;
+}
+function connectLive() {
+  // Live updates over WebSocket; if that is blocked (some work networks), fall back to polling.
+  try {
+    ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+    ws.onopen = () => { ws.send(JSON.stringify({ type: 'subscribe', code, playerId })); stopPolling(); };
+    ws.onmessage = ev => { const m = JSON.parse(ev.data); if (m.type === 'state') applyState(m.state); };
+    ws.onerror = () => startPolling();
+    ws.onclose = () => startPolling();
+  } catch (e) { startPolling(); }
+  setTimeout(() => { if (!ws || ws.readyState !== 1) startPolling(); }, 2500);
+}
+function startPolling() {
+  if (pollTimer || !code) return;
+  pollTimer = setInterval(async () => {
+    try {
+      const res = await fetch('/api/state?code=' + encodeURIComponent(code) + '&playerId=' + encodeURIComponent(playerId));
+      const data = await res.json();
+      if (data.state) applyState(data.state);
+    } catch (e) { /* keep trying */ }
+  }, 1000);
+}
+function stopPolling() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
+
+function fmtDuration(s) { return s === 90 ? '1½ minutes' : (s / 60) + (s === 60 ? ' minute' : ' minutes'); }
+function playerList(el, showRound) {
+  el.innerHTML = state.players.map(p =>
+    '<li class="' + (p.id === playerId ? 'me' : '') + '"><span>' + escapeHtml(p.name) + (p.isHost ? ' 👑' : '') + '</span>' +
+    '<span>' + (showRound ? p.roundScore + ' pts · ' + p.wordCount + ' words · ' : '') + 'Total ' + p.total + '</span></li>').join('');
+}
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function applyState(s) {
+  const prevPhase = state && state.phase;
+  state = s;
+  clockOffset = s.serverNow - Date.now();
+  $('home').classList.add('hidden');
+  $('lobby').classList.toggle('hidden', s.phase !== 'lobby');
+  $('game').classList.toggle('hidden', s.phase !== 'playing');
+  $('results').classList.toggle('hidden', s.phase !== 'results');
+  if (s.phase === 'lobby') {
+    $('roomCode').textContent = s.code;
+    $('lobbySettings').textContent = fmtDuration(s.settings.durationSec) + ' · ' + s.settings.gridSize + ' × ' + s.settings.gridSize + ' grid';
+    playerList($('lobbyPlayers'), false);
+    $('hostControls').classList.toggle('hidden', !s.isHost);
+    $('waitHost').classList.toggle('hidden', s.isHost);
+    if (s.isHost) { $('lobbyDuration').value = s.settings.durationSec; $('lobbyGrid').value = s.settings.gridSize; }
+  }
+  if (s.phase === 'playing') {
+    if (prevPhase !== 'playing') { path = []; myFound = []; renderBoard(); }
+    playerList($('gamePlayers'), true);
+    $('endBtn').classList.toggle('hidden', !s.isHost);
+    $('myWords').textContent = myFound.length ? 'Your words: ' + myFound.join(', ') : '';
+  }
+  if (s.phase === 'results') {
+    const top = s.players[0];
+    $('winner').textContent = top ? '🏆 ' + top.name + ' leads with ' + top.total + ' points' : 'Results';
+    playerList($('resultPlayers'), false);
+    $('resultWords').innerHTML = s.players.map(p =>
+      '<p><strong>' + escapeHtml(p.name) + '</strong> (' + p.roundScore + ' pts): ' +
+      (p.words && p.words.length ? p.words.map(w => w.word.toUpperCase() + ' +' + w.points).join(', ') : 'no words') + '</p>').join('');
+    $('bestMissed').textContent = (s.bestMissed || []).map(w => w.word.toUpperCase() + ' +' + w.points).join(', ') || 'None — you found them all!';
+    $('nextControls').classList.toggle('hidden', !s.isHost);
+    $('waitNext').classList.toggle('hidden', s.isHost);
+    if (s.isHost) { $('nextDuration').value = s.settings.durationSec; $('nextGrid').value = s.settings.gridSize; }
+  }
+}
+
+function renderBoard() {
+  const size = state.settings.gridSize;
+  const board = $('board');
+  board.style.gridTemplateColumns = 'repeat(' + size + ', 1fr)';
+  board.innerHTML = state.board.map((ch, i) => '<div class="tile" data-i="' + i + '">' + ch + '</div>').join('');
+  board.querySelectorAll('.tile').forEach(tile => {
+    tile.addEventListener('pointerdown', e => { e.preventDefault(); dragging = true; path = []; addTile(Number(tile.dataset.i)); });
+    tile.addEventListener('pointerenter', () => { if (dragging) addTile(Number(tile.dataset.i)); });
+  });
+}
+function neighbours(a, b, size) {
+  const ar = Math.floor(a / size), ac = a % size, br = Math.floor(b / size), bc = b % size;
+  return Math.abs(ar - br) <= 1 && Math.abs(ac - bc) <= 1 && a !== b;
+}
+function addTile(i) {
+  const size = state.settings.gridSize;
+  if (path.length && path[path.length - 2] === i) path.pop(); // swipe back to undo
+  else if (!path.includes(i) && (!path.length || neighbours(path[path.length - 1], i, size))) path.push(i);
+  else return;
+  paintPath();
+}
+function paintPath() {
+  document.querySelectorAll('.tile').forEach(t => {
+    const i = Number(t.dataset.i);
+    t.classList.toggle('selected', path.includes(i));
+    t.classList.toggle('last', path[path.length - 1] === i);
+  });
+  $('currentWord').textContent = path.map(i => state.board[i]).join('');
+}
+async function submitPath() {
+  if (path.length < 3) { path = []; paintPath(); return; }
+  const submitted = path.slice(); path = []; paintPath();
+  const data = await action({ type: 'submit', code, playerId, path: submitted });
+  if (data.ok) { myFound.push(data.word.toUpperCase() + ' +' + data.points); $('feedback').textContent = '✅ ' + data.word.toUpperCase() + ' +' + data.points; $('myWords').textContent = 'Your words: ' + myFound.join(', '); }
+  else $('feedback').textContent = '❌ ' + data.error;
+}
+document.addEventListener('pointerup', () => { if (dragging) { dragging = false; if (path.length >= 3) submitPath(); } });
+$('submitBtn').onclick = submitPath;
+$('clearBtn').onclick = () => { path = []; paintPath(); };
+
+setInterval(() => {
+  if (!state || state.phase !== 'playing' || !state.endsAt) return;
+  const left = Math.max(0, Math.ceil((state.endsAt - (Date.now() + clockOffset)) / 1000));
+  $('timer').textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+}, 200);
+
+$('createBtn').onclick = async () => {
+  const data = await action({ type: 'create', name: $('name').value, durationSec: Number($('duration').value), gridSize: Number($('grid').value) });
+  if (!data.ok) { $('homeError').textContent = data.error; return; }
+  code = data.code; playerId = data.playerId; connectLive();
+};
+$('joinBtn').onclick = async () => {
+  const data = await action({ type: 'join', name: $('name').value, code: $('joinCode').value.trim().toUpperCase() });
+  if (!data.ok) { $('homeError').textContent = data.error; return; }
+  code = data.code; playerId = data.playerId; connectLive();
+};
+async function pushSettings(durationEl, gridEl) {
+  await action({ type: 'settings', code, playerId, durationSec: Number($(durationEl).value), gridSize: Number($(gridEl).value) });
+}
+$('lobbyDuration').onchange = () => pushSettings('lobbyDuration', 'lobbyGrid');
+$('lobbyGrid').onchange = () => pushSettings('lobbyDuration', 'lobbyGrid');
+$('nextDuration').onchange = () => pushSettings('nextDuration', 'nextGrid');
+$('nextGrid').onchange = () => pushSettings('nextDuration', 'nextGrid');
+$('startBtn').onclick = () => action({ type: 'start', code, playerId });
+$('nextBtn').onclick = () => action({ type: 'start', code, playerId });
+$('endBtn').onclick = () => action({ type: 'end', code, playerId });
+</script>
+</body>
+</html>
