@@ -25,7 +25,7 @@
   #timer { font-size: 30px; font-weight: 800; text-align: center; }
   #currentWord { min-height: 34px; text-align: center; font-size: 26px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; }
   #feedback { min-height: 22px; text-align: center; font-size: 15px; }
-  .board { display: grid; gap: 8px; margin: 12px auto; max-width: 420px; touch-action: none; user-select: none; }
+  .board { display: grid; gap: 12px; margin: 12px auto; max-width: 440px; touch-action: none; user-select: none; }
   .tile { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: #fdf6e3; color: #2e3138; font-size: clamp(22px, 8vw, 38px); font-weight: 800; border-radius: 14px; text-transform: uppercase; cursor: pointer; box-shadow: 0 3px 0 rgba(0,0,0,.35); }
   .tile.selected { background: #f5b301; }
   .tile.last { outline: 3px solid #fff; }
@@ -35,10 +35,10 @@
   .tile .badge { position: absolute; top: 2px; right: 5px; font-size: 12px; font-weight: 800; color: #7a5200; }
   .tile.digraph { background: #cfe3ff; box-shadow: 0 3px 0 rgba(0,0,0,.35), inset 0 0 0 3px #4a7fc1; font-size: clamp(16px, 6vw, 28px); letter-spacing: 1px; }
   .tile.digraph.selected { background: #f5b301; }
-  .board[data-size="6"] { gap: 6px; }
+  .board[data-size="6"] { gap: 9px; }
   .board[data-size="6"] .tile { font-size: clamp(18px, 6.5vw, 30px); border-radius: 11px; }
   .board[data-size="6"] .tile.digraph { font-size: clamp(13px, 5vw, 22px); }
-  .board[data-size="7"] { gap: 5px; }
+  .board[data-size="7"] { gap: 7px; }
   .board[data-size="7"] .tile { font-size: clamp(15px, 5.5vw, 26px); border-radius: 9px; }
   .board[data-size="7"] .tile.digraph { font-size: clamp(11px, 4.2vw, 19px); }
   .board[data-size="7"] .tile .badge { font-size: 10px; top: 0; right: 3px; }
@@ -55,17 +55,24 @@
   @keyframes tilePop { 0%{transform:scale(1)} 35%{transform:scale(1.22) rotate(-3deg)} 70%{transform:scale(1.08) rotate(2deg)} 100%{transform:scale(1)} }
   .board.shake { animation: shake .35s ease; }
   @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
-  #celebrate { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 50; }
-  #celebrate .banner { text-align: center; background: linear-gradient(135deg,#f5b301,#ff7ab6); color:#231a00; border-radius: 22px; padding: 18px 34px; box-shadow: 0 18px 50px rgba(0,0,0,.55); animation: bannerPop .9s cubic-bezier(.2,1.6,.4,1) forwards; }
-  #celebrate .word { font-size: clamp(34px,10vw,58px); font-weight: 900; letter-spacing: 4px; text-transform: uppercase; line-height: 1; }
-  #celebrate .points { font-size: clamp(22px,6vw,34px); font-weight: 900; margin-top: 6px; }
+  #celebrate { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); display: flex; justify-content: center; pointer-events: none; z-index: 50; width: min(94vw, 520px); }
+  #celebrate .banner { text-align: center; background: linear-gradient(135deg,#f5b301,#ff7ab6); color:#231a00; border-radius: 18px; padding: 10px 26px; box-shadow: 0 18px 50px rgba(0,0,0,.55); animation: bannerPop .9s cubic-bezier(.2,1.6,.4,1) forwards; }
+  #celebrate .word { font-size: clamp(26px,7vw,40px); font-weight: 900; letter-spacing: 4px; text-transform: uppercase; line-height: 1; }
+  #celebrate .points { font-size: clamp(17px,4.5vw,24px); font-weight: 900; margin-top: 2px; display: inline-block; margin-left: 10px; }
   #celebrate .praise { font-size: 17px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; }
-  @keyframes bannerPop { 0%{transform:scale(.3) rotate(-8deg);opacity:0} 25%{transform:scale(1.12) rotate(2deg);opacity:1} 45%{transform:scale(1)} 80%{transform:scale(1.03);opacity:1} 100%{transform:scale(1.08) translateY(-26px);opacity:0} }
+  @keyframes bannerPop { 0%{transform:translateY(-70px) scale(.85) rotate(-3deg);opacity:0} 25%{transform:translateY(4px) scale(1.05) rotate(1deg);opacity:1} 45%{transform:translateY(0) scale(1)} 80%{transform:scale(1.02);opacity:1} 100%{transform:translateY(-14px) scale(1.03);opacity:0} }
   .confetti { position: fixed; top: -14px; width: 10px; height: 16px; z-index: 49; pointer-events: none; border-radius: 2px; animation: confettiFall linear forwards; }
   @keyframes confettiFall { to { transform: translateY(108vh) rotate(720deg); opacity: .15; } }
   .floatPts { position: fixed; z-index: 51; font-weight: 900; font-size: 30px; color: #ffd23e; text-shadow: 0 2px 8px rgba(0,0,0,.6); pointer-events: none; animation: floatUp 1.1s ease-out forwards; }
   @keyframes floatUp { 0%{transform:translate(-50%,0) scale(.7);opacity:0} 20%{opacity:1;transform:translate(-50%,-18px) scale(1.25)} 100%{transform:translate(-50%,-110px) scale(1);opacity:0} }
 
+  .scoreTable { width: 100%; border-collapse: collapse; margin: 10px 0 18px; font-size: 15px; }
+  .scoreTable th, .scoreTable td { padding: 8px 10px; text-align: left; border-bottom: 1px solid rgba(255,255,255,.14); vertical-align: top; }
+  .scoreTable th { opacity: .85; font-size: 13px; text-transform: uppercase; letter-spacing: .5px; }
+  .scoreTable td.num, .scoreTable th.num { text-align: right; white-space: nowrap; }
+  .scoreTable tr.me td { background: rgba(245,179,1,.16); font-weight: 700; }
+  .scoreTable .def { opacity: .88; font-size: 14px; line-height: 1.45; }
+  .playerWords h3 { margin: 16px 0 4px; }
 </style>
 </head>
 <body>
@@ -125,7 +132,7 @@
     <div class="card" style="margin-top:16px">
       <strong>Leaderboard</strong>
       <ul class="players" id="gamePlayers"></ul>
-      <div class="words" id="myWords"></div>
+      <div id="myWords"></div>
       <button id="endBtn" class="secondary hidden">End round early (host)</button>
     </div>
   </section>
@@ -133,10 +140,10 @@
   <section id="results" class="hidden">
     <div class="card">
       <h2 style="text-align:center;margin-top:0" id="winner"></h2>
-      <ul class="players" id="resultPlayers"></ul>
+      <div id="resultPlayers"></div>
       <div id="resultWords"></div>
       <h3>Best words nobody found</h3>
-      <div class="words" id="bestMissed"></div>
+      <div id="bestMissed"></div>
       <div id="nextControls" class="hidden">
         <div class="row">
           <div><label>Next round length</label><select id="nextDuration"><option value="60">1 minute</option><option value="90">1½ minutes</option><option value="120">2 minutes</option><option value="180">3 minutes</option></select></div>
@@ -152,7 +159,7 @@
 <script>
 'use strict';
 let code = null, playerId = null, state = null, ws = null, pollTimer = null, clockOffset = 0;
-let path = [], dragging = false, myFound = [];
+let path = [], dragging = false, myFound = [], lastPointer = null;
 const $ = id => document.getElementById(id);
 
 async function action(body) {
@@ -191,6 +198,39 @@ function playerList(el, showRound) {
     '<span>' + (showRound ? p.roundScore + ' pts · ' + p.wordCount + ' words · ' : '') + 'Total ' + p.total + '</span></li>').join('');
 }
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function wordsTable(words) {
+  if (!words || !words.length) return '<p class="hint">No words found.</p>';
+  const rows = [...words].sort((a,b) => b.points - a.points || b.word.length - a.word.length)
+    .map(w => '<tr><td><strong>' + escapeHtml(w.word.toUpperCase()) + '</strong></td><td class="num">' + w.word.length + ' letters</td><td class="num">+' + w.points + '</td></tr>').join('');
+  return '<table class="scoreTable"><thead><tr><th>Word</th><th class="num">Length</th><th class="num">Points</th></tr></thead><tbody>' + rows + '</tbody></table>';
+}
+const definitionCache = new Map();
+async function fetchDefinition(word) {
+  if (definitionCache.has(word)) return definitionCache.get(word);
+  let text = 'Definition unavailable offline.';
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 4500);
+    const res = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(word), { signal: ctrl.signal });
+    clearTimeout(timer);
+    if (res.ok) {
+      const data = await res.json();
+      const meaning = data && data[0] && data[0].meanings && data[0].meanings[0];
+      const def = meaning && meaning.definitions && meaning.definitions[0] && meaning.definitions[0].definition;
+      if (def) text = (meaning.partOfSpeech ? '(' + meaning.partOfSpeech + ') ' : '') + def;
+    }
+  } catch (e) { /* offline / blocked: keep fallback, game unaffected */ }
+  definitionCache.set(word, text);
+  return text;
+}
+async function fillDefinitions(words, token) {
+  for (const w of words) {
+    const def = await fetchDefinition(w.word);
+    if (token !== fillDefinitions._token) return; // a newer results screen superseded this one
+    const cell = document.querySelector('[data-def-for="' + w.word + '"]');
+    if (cell) cell.textContent = def;
+  }
+}
 
 function applyState(s) {
   const prevPhase = state && state.phase;
@@ -212,16 +252,24 @@ function applyState(s) {
     if (prevPhase !== 'playing') { path = []; myFound = []; renderBoard(); }
     playerList($('gamePlayers'), true);
     $('endBtn').classList.toggle('hidden', !s.isHost);
-    $('myWords').textContent = myFound.length ? 'Your words: ' + myFound.join(', ') : '';
+    $('myWords').innerHTML = myFound.length ? '<strong>Your words</strong>' + wordsTable(myFound) : '';
   }
   if (s.phase === 'results') {
     const top = s.players[0];
     $('winner').textContent = top ? '🏆 ' + top.name + ' leads with ' + top.total + ' points' : 'Results';
-    playerList($('resultPlayers'), false);
+    $('resultPlayers').innerHTML = '<table class="scoreTable"><thead><tr><th>#</th><th>Player</th><th class="num">Round</th><th class="num">Words</th><th class="num">Total</th></tr></thead><tbody>' +
+      s.players.map((p, i) => '<tr class="' + (p.id === playerId ? 'me' : '') + '"><td>' + (i + 1) + '</td><td>' + escapeHtml(p.name) + (p.isHost ? ' 👑' : '') + '</td><td class="num">' + p.roundScore + ' pts</td><td class="num">' + (p.words ? p.words.length : p.wordCount) + '</td><td class="num"><strong>' + p.total + '</strong></td></tr>').join('') +
+      '</tbody></table>';
     $('resultWords').innerHTML = s.players.map(p =>
-      '<p><strong>' + escapeHtml(p.name) + '</strong> (' + p.roundScore + ' pts): ' +
-      (p.words && p.words.length ? p.words.map(w => w.word.toUpperCase() + ' +' + w.points).join(', ') : 'no words') + '</p>').join('');
-    $('bestMissed').textContent = (s.bestMissed || []).map(w => w.word.toUpperCase() + ' +' + w.points).join(', ') || 'None — you found them all!';
+      '<div class="playerWords"><h3>' + escapeHtml(p.name) + ' — ' + p.roundScore + ' pts this round</h3>' + wordsTable(p.words) + '</div>').join('');
+    const missed = s.bestMissed || [];
+    $('bestMissed').innerHTML = missed.length
+      ? '<table class="scoreTable"><thead><tr><th>Word</th><th class="num">Points</th><th>What it means</th></tr></thead><tbody>' +
+        missed.map(w => '<tr><td><strong>' + escapeHtml(w.word.toUpperCase()) + '</strong><br><span class="def">' + w.word.length + ' letters</span></td><td class="num">+' + w.points + '</td><td class="def" data-def-for="' + escapeHtml(w.word) + '">Looking up definition…</td></tr>').join('') +
+        '</tbody></table>'
+      : '<p class="hint">None — you found them all!</p>';
+    fillDefinitions._token = (fillDefinitions._token || 0) + 1;
+    if (missed.length) fillDefinitions(missed, fillDefinitions._token);
     $('nextControls').classList.toggle('hidden', !s.isHost);
     $('waitNext').classList.toggle('hidden', s.isHost);
     if (s.isHost) { $('nextDuration').value = s.settings.durationSec; $('nextGrid').value = s.settings.gridSize; }
@@ -246,10 +294,38 @@ function renderBoard() {
     : '✨ Special tiles this round:' +
       (hasDouble ? '<span class="swatch double"></span>gold <strong>2×</strong> letter scores double' : '') +
       (hasDigraph ? '<span class="swatch digraph"></span>blue tile is two letters, both count' : '');
-  board.querySelectorAll('.tile').forEach(tile => {
-    tile.addEventListener('pointerdown', e => { e.preventDefault(); dragging = true; path = []; addTile(Number(tile.dataset.i)); });
-    tile.addEventListener('pointerenter', () => { if (dragging) addTile(Number(tile.dataset.i)); });
-  });
+  // Drag selection uses a hit circle around each tile centre (not the whole
+  // tile), so brushing a neighbouring tile's edge on a PC does not grab it.
+  board.onpointerdown = e => {
+    e.preventDefault();
+    const i = tileAtPoint(e.clientX, e.clientY, 0.46);
+    if (i === null) return;
+    dragging = true; path = []; lastPointer = { x: e.clientX, y: e.clientY };
+    addTile(i);
+  };
+  board.onpointermove = e => {
+    if (!dragging) return;
+    e.preventDefault();
+    const from = lastPointer || { x: e.clientX, y: e.clientY };
+    const steps = Math.max(1, Math.ceil(Math.hypot(e.clientX - from.x, e.clientY - from.y) / 8));
+    for (let k = 1; k <= steps; k++) {
+      const i = tileAtPoint(from.x + (e.clientX - from.x) * k / steps, from.y + (e.clientY - from.y) * k / steps, 0.36);
+      if (i !== null) addTile(i);
+    }
+    lastPointer = { x: e.clientX, y: e.clientY };
+  };
+}
+function tileAtPoint(x, y, radiusFrac) {
+  const board = $('board'), size = state.settings.gridSize;
+  const rect = board.getBoundingClientRect();
+  const gap = parseFloat(getComputedStyle(board).gap) || 0;
+  const cell = (rect.width - gap * (size - 1)) / size;
+  const col = Math.floor((x - rect.left + gap / 2) / (cell + gap));
+  const row = Math.floor((y - rect.top + gap / 2) / (cell + gap));
+  if (row < 0 || col < 0 || row >= size || col >= size) return null;
+  const cx = rect.left + col * (cell + gap) + cell / 2;
+  const cy = rect.top + row * (cell + gap) + cell / 2;
+  return Math.hypot(x - cx, y - cy) <= cell * radiusFrac ? row * size + col : null;
 }
 function neighbours(a, b, size) {
   const ar = Math.floor(a / size), ac = a % size, br = Math.floor(b / size), bc = b % size;
@@ -284,7 +360,7 @@ function celebrate(word, points, tiles, usedDouble) {
   const n = Math.min(90, 34 + points * 2);
   for (let i = 0; i < n; i++) {
     const c = document.createElement('div'); c.className = 'confetti';
-    c.style.left = Math.random() * 100 + 'vw';
+    c.style.left = (Math.random() < 0.5 ? Math.random() * 18 : 82 + Math.random() * 18) + 'vw';
     c.style.background = colours[i % colours.length];
     c.style.animationDuration = (0.9 + Math.random() * 1.1) + 's';
     c.style.animationDelay = (Math.random() * 0.25) + 's';
@@ -293,7 +369,7 @@ function celebrate(word, points, tiles, usedDouble) {
   }
   const board = $('board').getBoundingClientRect();
   const f = document.createElement('div'); f.className = 'floatPts'; f.textContent = '+' + points;
-  f.style.left = (board.left + board.width / 2) + 'px'; f.style.top = (board.top + board.height / 2) + 'px';
+  f.style.left = (board.left + board.width / 2) + 'px'; f.style.top = Math.max(64, board.top - 46) + 'px';
   document.body.appendChild(f); setTimeout(() => f.remove(), 1200);
   if (navigator.vibrate) navigator.vibrate(points >= 20 ? [40, 40, 80] : 40);
 }
@@ -301,10 +377,10 @@ async function submitPath() {
   if (pathLetterCount() < 3) { path = []; paintPath(); return; }
   const submitted = path.slice(); path = []; paintPath();
   const data = await action({ type: 'submit', code, playerId, path: submitted });
-  if (data.ok) { myFound.push(data.word.toUpperCase() + ' +' + data.points); $('feedback').className = 'good'; $('feedback').textContent = '✅ ' + data.word.toUpperCase() + ' +' + data.points + (data.usedDouble ? ' (2× tile!)' : ''); $('myWords').textContent = 'Your words: ' + myFound.join(', '); celebrate(data.word, data.points, submitted, data.usedDouble); }
+  if (data.ok) { myFound.push({ word: data.word, points: data.points }); $('feedback').className = 'good'; $('feedback').textContent = '✅ ' + data.word.toUpperCase() + ' +' + data.points + (data.usedDouble ? ' (2× tile!)' : ''); $('myWords').innerHTML = '<strong>Your words</strong>' + wordsTable(myFound); celebrate(data.word, data.points, submitted, data.usedDouble); }
   else { $('feedback').className = 'bad'; $('feedback').textContent = '❌ ' + data.error; const b = $('board'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
 }
-document.addEventListener('pointerup', () => { if (dragging) { dragging = false; if (pathLetterCount() >= 3) submitPath(); } });
+document.addEventListener('pointerup', () => { if (dragging) { dragging = false; lastPointer = null; if (pathLetterCount() >= 3) submitPath(); } });
 $('submitBtn').onclick = submitPath;
 $('clearBtn').onclick = () => { path = []; paintPath(); };
 
