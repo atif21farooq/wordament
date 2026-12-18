@@ -29,6 +29,23 @@
   .tile { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; background: #fdf6e3; color: #123524; font-size: clamp(22px, 8vw, 38px); font-weight: 800; border-radius: 14px; text-transform: uppercase; cursor: pointer; box-shadow: 0 3px 0 rgba(0,0,0,.35); }
   .tile.selected { background: #f5b301; }
   .tile.last { outline: 3px solid #fff; }
+  .tile { position: relative; }
+  .tile.double { background: linear-gradient(145deg, #ffe08a, #f5b301); box-shadow: 0 3px 0 rgba(0,0,0,.35), inset 0 0 0 3px #b97e00; }
+  .tile.double.selected { background: #ffd23e; }
+  .tile .badge { position: absolute; top: 2px; right: 5px; font-size: 12px; font-weight: 800; color: #7a5200; }
+  .tile.digraph { background: #cfe3ff; box-shadow: 0 3px 0 rgba(0,0,0,.35), inset 0 0 0 3px #4a7fc1; font-size: clamp(16px, 6vw, 28px); letter-spacing: 1px; }
+  .tile.digraph.selected { background: #f5b301; }
+  .board[data-size="6"] { gap: 6px; }
+  .board[data-size="6"] .tile { font-size: clamp(18px, 6.5vw, 30px); border-radius: 11px; }
+  .board[data-size="6"] .tile.digraph { font-size: clamp(13px, 5vw, 22px); }
+  .board[data-size="7"] { gap: 5px; }
+  .board[data-size="7"] .tile { font-size: clamp(15px, 5.5vw, 26px); border-radius: 9px; }
+  .board[data-size="7"] .tile.digraph { font-size: clamp(11px, 4.2vw, 19px); }
+  .board[data-size="7"] .tile .badge { font-size: 10px; top: 0; right: 3px; }
+  .legend { text-align: center; font-size: 14px; opacity: .92; margin: 4px 0 2px; line-height: 1.5; }
+  .legend .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin: 0 3px 0 8px; }
+  .legend .swatch.double { background: #f5b301; box-shadow: inset 0 0 0 2px #b97e00; }
+  .legend .swatch.digraph { background: #cfe3ff; box-shadow: inset 0 0 0 2px #4a7fc1; }
   .words { font-size: 14px; line-height: 1.7; word-break: break-word; }
   .hidden { display: none !important; }
   .error { color: #ffb3b3; text-align: center; min-height: 20px; }
@@ -38,6 +55,7 @@
 <div class="wrap">
   <h1>WORDAMENT</h1>
   <div class="sub">Swipe neighbouring letters to make words before the clock runs out.</div>
+  <div class="legend" style="margin-bottom:16px">Some rounds mix it up with special tiles:<span class="swatch double"></span>gold <strong>2×</strong> = that letter scores double<span class="swatch digraph"></span>blue tile = two letters at once (both count)</div>
 
   <section id="home">
     <div class="card">
@@ -47,7 +65,7 @@
         <div><label for="duration">Round length</label>
           <select id="duration"><option value="60">1 minute</option><option value="90">1½ minutes</option><option value="120" selected>2 minutes</option><option value="180">3 minutes</option></select></div>
         <div><label for="grid">Grid size</label>
-          <select id="grid"><option value="3">3 × 3</option><option value="4" selected>4 × 4 (classic)</option><option value="5">5 × 5</option></select></div>
+          <select id="grid"><option value="3">3 × 3</option><option value="4" selected>4 × 4 (classic)</option><option value="5">5 × 5</option><option value="6">6 × 6</option><option value="7">7 × 7 (big!)</option></select></div>
       </div>
       <button id="createBtn">Create a game</button>
     </div>
@@ -68,7 +86,7 @@
       <div id="hostControls" class="hidden">
         <div class="row">
           <div><label>Round length</label><select id="lobbyDuration"><option value="60">1 minute</option><option value="90">1½ minutes</option><option value="120">2 minutes</option><option value="180">3 minutes</option></select></div>
-          <div><label>Grid size</label><select id="lobbyGrid"><option value="3">3 × 3</option><option value="4">4 × 4</option><option value="5">5 × 5</option></select></div>
+          <div><label>Grid size</label><select id="lobbyGrid"><option value="3">3 × 3</option><option value="4">4 × 4</option><option value="5">5 × 5</option><option value="6">6 × 6</option><option value="7">7 × 7 (big!)</option></select></div>
         </div>
         <button id="startBtn">Start round</button>
       </div>
@@ -80,6 +98,7 @@
     <div id="timer"></div>
     <div id="currentWord"></div>
     <div id="feedback"></div>
+    <div class="legend" id="specialLegend"></div>
     <div class="board" id="board"></div>
     <div class="row">
       <button id="submitBtn" class="secondary">Submit word</button>
@@ -103,7 +122,7 @@
       <div id="nextControls" class="hidden">
         <div class="row">
           <div><label>Next round length</label><select id="nextDuration"><option value="60">1 minute</option><option value="90">1½ minutes</option><option value="120">2 minutes</option><option value="180">3 minutes</option></select></div>
-          <div><label>Next grid size</label><select id="nextGrid"><option value="3">3 × 3</option><option value="4">4 × 4</option><option value="5">5 × 5</option></select></div>
+          <div><label>Next grid size</label><select id="nextGrid"><option value="3">3 × 3</option><option value="4">4 × 4</option><option value="5">5 × 5</option><option value="6">6 × 6</option><option value="7">7 × 7 (big!)</option></select></div>
         </div>
         <button id="nextBtn">Start next round</button>
       </div>
@@ -194,8 +213,21 @@ function applyState(s) {
 function renderBoard() {
   const size = state.settings.gridSize;
   const board = $('board');
+  const specials = state.specials || [];
+  board.dataset.size = size;
   board.style.gridTemplateColumns = 'repeat(' + size + ', 1fr)';
-  board.innerHTML = state.board.map((ch, i) => '<div class="tile" data-i="' + i + '">' + ch + '</div>').join('');
+  board.innerHTML = state.board.map((ch, i) => {
+    const kind = specials[i];
+    const cls = 'tile' + (kind ? ' ' + kind : '');
+    const badge = kind === 'double' ? '<span class="badge">2×</span>' : '';
+    return '<div class="' + cls + '" data-i="' + i + '">' + ch + badge + '</div>';
+  }).join('');
+  const hasDouble = specials.includes('double'), hasDigraph = specials.includes('digraph');
+  $('specialLegend').innerHTML = (!hasDouble && !hasDigraph)
+    ? 'Classic board this round — no special tiles.'
+    : '✨ Special tiles this round:' +
+      (hasDouble ? '<span class="swatch double"></span>gold <strong>2×</strong> letter scores double' : '') +
+      (hasDigraph ? '<span class="swatch digraph"></span>blue tile is two letters, both count' : '');
   board.querySelectorAll('.tile').forEach(tile => {
     tile.addEventListener('pointerdown', e => { e.preventDefault(); dragging = true; path = []; addTile(Number(tile.dataset.i)); });
     tile.addEventListener('pointerenter', () => { if (dragging) addTile(Number(tile.dataset.i)); });
@@ -220,14 +252,15 @@ function paintPath() {
   });
   $('currentWord').textContent = path.map(i => state.board[i]).join('');
 }
+function pathLetterCount() { return path.reduce((n, i) => n + state.board[i].length, 0); }
 async function submitPath() {
-  if (path.length < 3) { path = []; paintPath(); return; }
+  if (pathLetterCount() < 3) { path = []; paintPath(); return; }
   const submitted = path.slice(); path = []; paintPath();
   const data = await action({ type: 'submit', code, playerId, path: submitted });
-  if (data.ok) { myFound.push(data.word.toUpperCase() + ' +' + data.points); $('feedback').textContent = '✅ ' + data.word.toUpperCase() + ' +' + data.points; $('myWords').textContent = 'Your words: ' + myFound.join(', '); }
+  if (data.ok) { myFound.push(data.word.toUpperCase() + ' +' + data.points); $('feedback').textContent = '✅ ' + data.word.toUpperCase() + ' +' + data.points + (data.usedDouble ? ' (2× tile!)' : ''); $('myWords').textContent = 'Your words: ' + myFound.join(', '); }
   else $('feedback').textContent = '❌ ' + data.error;
 }
-document.addEventListener('pointerup', () => { if (dragging) { dragging = false; if (path.length >= 3) submitPath(); } });
+document.addEventListener('pointerup', () => { if (dragging) { dragging = false; if (pathLetterCount() >= 3) submitPath(); } });
 $('submitBtn').onclick = submitPath;
 $('clearBtn').onclick = () => { path = []; paintPath(); };
 
